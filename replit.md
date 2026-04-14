@@ -25,3 +25,27 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+
+## Artifacts
+
+### HashKey AI Sentinel Dashboard (`artifacts/hashkey-dashboard`)
+
+- **Preview path**: `/`
+- **Description**: Institutional dark-themed dashboard for HashKey Horizon Hackathon
+- **Features**:
+  - HMAC-SHA256 signature generation per HashKey Merchant API specification
+  - Signature format: `METHOD\nPATH\nQUERY\nBODY_HASH\nTIMESTAMP\nNONCE`
+  - "Authorize AI Settlement" button that POSTs to `/merchant/v1/orders/reusable`
+  - Terminal-style AI Sentinel log window with real-time risk scanning animation
+  - Institutional stats, recent orders feed, signature format panel
+
+### API Server (`artifacts/api-server`)
+
+- **Preview path**: `/api`
+- **Key files**:
+  - `src/lib/hashkey-signature.ts` — HMAC-SHA256 signature generation logic
+  - `src/routes/hashkey.ts` — `/merchant/v1/orders/reusable` route handler
+- **Environment variables needed for live mode**:
+  - `HASHKEY_ACCESS_KEY` — HashKey API access key
+  - `HASHKEY_SECRET_KEY` — HashKey API secret key
+  - `HASHKEY_BASE_URL` — HashKey API base URL (default: `https://api-pro.hashkey.com`)
