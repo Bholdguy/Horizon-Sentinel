@@ -1,20 +1,14 @@
 {
   "name": "sentinel-pay",
   "version": "1.0.0",
-  "description": "Sentinel Pay — Institutional Settlement Dashboard",
+  "description": "Sentinel Pay — Institutional Settlement Dashboard (HashKey Hackathon)",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "build": "echo 'No build step required'"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "axios": "^1.7.9"
-  },
-  "devDependencies": {
-    "esbuild": "^0.25.0",
-    "esbuild-plugin-pino": "^2.3.3",
-    "pino-pretty": "^13.0.0"
+    "express": "^4.21.2"
   },
   "engines": {
     "node": ">=18"
