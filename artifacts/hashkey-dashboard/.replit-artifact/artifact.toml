@@ -15,11 +15,11 @@ paths = [ "/" ]
 localPort = 8081
 
 [services.development]
-run = "node index.js"
+run = "node server.cjs"
 
 [services.production]
 build = [ "echo", "no-build" ]
-publicDir = "public"
+publicDir = "../../public"
 serve = "static"
 
 [[services.production.rewrites]]
