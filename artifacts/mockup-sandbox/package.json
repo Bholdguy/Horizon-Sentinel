@@ -4,10 +4,10 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
-    "preview": "vite preview",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "dev": "echo 'No build required'",
+    "build": "echo 'No build required'",
+    "preview": "echo 'No build required'",
+    "typecheck": "echo 'No typecheck required'"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",

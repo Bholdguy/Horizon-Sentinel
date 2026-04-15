@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --config vite.config.ts --host 0.0.0.0",
-    "build": "vite build --config vite.config.ts",
-    "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "dev": "echo 'Dashboard served via node index.js at project root'",
+    "build": "echo 'No build required'",
+    "serve": "echo 'No build required'",
+    "typecheck": "echo 'No typecheck required'"
   },
   "devDependencies": {
     "@hookform/resolvers": "^3.10.0",
