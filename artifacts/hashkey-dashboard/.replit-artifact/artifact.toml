@@ -12,14 +12,14 @@ version = "1.0.0"
 [[services]]
 name = "web"
 paths = [ "/" ]
-localPort = 22704
+localPort = 8081
 
 [services.development]
-run = "pnpm --filter @workspace/hashkey-dashboard run dev"
+run = "node index.js"
 
 [services.production]
-build = [ "pnpm", "--filter", "@workspace/hashkey-dashboard", "run", "build" ]
-publicDir = "artifacts/hashkey-dashboard/dist/public"
+build = [ "echo", "no-build" ]
+publicDir = "public"
 serve = "static"
 
 [[services.production.rewrites]]
@@ -27,5 +27,4 @@ from = "/*"
 to = "/index.html"
 
 [services.env]
-PORT = "22704"
-BASE_PATH = "/"
+PORT = "8081"
