@@ -17,14 +17,5 @@ localPort = 8081
 [services.development]
 run = "node server.cjs"
 
-[services.production]
-build = [ "echo", "no-build" ]
-publicDir = "../../public"
-serve = "static"
-
-[[services.production.rewrites]]
-from = "/*"
-to = "/index.html"
-
 [services.env]
 PORT = "8081"
