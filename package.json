@@ -10,6 +10,9 @@
     "express": "^4.21.2",
     "axios": "^1.7.9"
   },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
   "engines": {
     "node": ">=18"
   }
