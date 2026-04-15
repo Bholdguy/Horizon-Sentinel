@@ -1,8 +1,8 @@
-# Workspace
+# Sentinel Pay — Workspace
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+pnpm workspace monorepo using TypeScript. Sentinel Pay is a professional institutional fintech dashboard built for the HashKey Horizon Hackathon. It integrates the HashKey Merchant Protocol (HSP) API with an AI-powered GHOST risk pipeline and ZKID verification.
 
 ## Stack
 
@@ -11,41 +11,70 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
 - **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Frontend**: React + Vite + Tailwind CSS
+- **Fonts**: DM Sans (UI) · Space Mono (terminal/mono)
+- **Theme**: Cyan (#00e5ff) + Violet (#9b6dff), dark institutional
 
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - `pnpm --filter @workspace/api-server run dev` — run API server locally
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## File Architecture
 
-## Artifacts
+```
+sentinel-pay/
+├── artifacts/
+│   ├── api-server/
+│   │   └── src/
+│   │       ├── lib/
+│   │       │   ├── hmac.ts       ← Exact HMAC-SHA256 signing engine (HashKey docs)
+│   │       │   ├── agent.ts      ← AI mandate, ZKID, GHOST risk pipeline
+│   │       │   ├── hsp.ts        ← HashKey Merchant Protocol API client
+│   │       │   └── logger.ts
+│   │       └── routes/
+│   │           ├── api.ts        ← All REST endpoints
+│   │           ├── health.ts
+│   │           └── index.ts
+│   └── hashkey-dashboard/        ← React + Vite frontend
+│       ├── public/               ← index.html with DM Sans + Space Mono fonts
+│       └── src/
+│           ├── index.css         ← Cyan/violet dark theme
+│           └── pages/
+│               └── Dashboard.tsx ← MetaMask connect, GHOST terminal, settlement UI
+└── .env.example                  ← API credentials template
+```
 
-### HashKey AI Sentinel Dashboard (`artifacts/hashkey-dashboard`)
+## GHOST Risk Pipeline
 
-- **Preview path**: `/`
-- **Description**: Institutional dark-themed dashboard for HashKey Horizon Hackathon
-- **Features**:
-  - HMAC-SHA256 signature generation per HashKey Merchant API specification
-  - Signature format: `METHOD\nPATH\nQUERY\nBODY_HASH\nTIMESTAMP\nNONCE`
-  - "Authorize AI Settlement" button that POSTs to `/merchant/v1/orders/reusable`
-  - Terminal-style AI Sentinel log window with real-time risk scanning animation
-  - Institutional stats, recent orders feed, signature format panel
+Five-stage AI risk assessment run before every settlement:
+- **G** — Geo-Risk Profiling
+- **H** — HMAC Integrity Pre-Check
+- **O** — OFAC / UN Sanctions Screening
+- **S** — Smart Contract Bytecode Audit
+- **T** — Transaction Velocity & Anomaly Scoring
 
-### API Server (`artifacts/api-server`)
+## HMAC Signature Format
 
-- **Preview path**: `/api`
-- **Key files**:
-  - `src/lib/hashkey-signature.ts` — HMAC-SHA256 signature generation logic
-  - `src/routes/hashkey.ts` — `/merchant/v1/orders/reusable` route handler
-- **Environment variables needed for live mode**:
-  - `HASHKEY_ACCESS_KEY` — HashKey API access key
-  - `HASHKEY_SECRET_KEY` — HashKey API secret key
-  - `HASHKEY_BASE_URL` — HashKey API base URL (default: `https://api-pro.hashkey.com`)
+```
+METHOD\nPATH\nQUERY\nBODY_HASH\nTIMESTAMP\nNONCE
+```
+Signed with HMAC-SHA256 using the merchant secret key.
+
+## API Endpoints
+
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/merchant/v1/orders/reusable` | Run GHOST + dispatch to HashKey QA |
+| POST | `/api/agent/ghost` | Dry-run the GHOST pipeline only |
+| GET  | `/api/signature/debug` | Sample signed request for debugging |
+
+## Live Mode Configuration
+
+Set these environment variables to switch from demo to live:
+- `HASHKEY_ACCESS_KEY` — your HashKey merchant access key
+- `HASHKEY_SECRET_KEY` — your HashKey merchant secret key
+- `HASHKEY_BASE_URL` — `https://merchant-qa.hashkeymerchant.com` (QA) or `https://api-pro.hashkey.com` (prod)
+
+See `.env.example` for the full template.
