@@ -156,9 +156,18 @@ app.post("/api/settle", async function(req, res) {
 });
 
 /* ── Start ───────────────────────────────────────────────────────────────── */
+
+/* Primary port (workflow waitForPort check + direct dev access) */
 app.listen(PORT, "0.0.0.0", function() {
   console.log("Sentinel Pay Online");
   console.log("[sentinel] Master Edition -- http://0.0.0.0:" + PORT);
   console.log("[sentinel] Mode: " + (DEMO ? "SIMULATION (1.5s delay, HMAC signed)" : "LIVE -> " + BASE_URL));
   console.log("[sentinel] HMAC: SHA-256 -- METHOD/PATH/QUERY/BODY_HASH/TIMESTAMP/NONCE");
 });
+
+/* Preview port: Replit maps external :80 -> local :8081 for the preview pane */
+if (PORT !== 8081) {
+  app.listen(8081, "0.0.0.0", function() {
+    console.log("[sentinel] Preview port 8081 open (external port 80 -> preview pane)");
+  });
+}
