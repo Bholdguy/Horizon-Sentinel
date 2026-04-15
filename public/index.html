@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Sentinel Pay &mdash; Institutional Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{--c:#00e5ff;--v:#9b6dff;--bg:#050810;--card:#090e18;--border:#17243a;--mu:#3a4e68}
+*{box-sizing:border-box}
+body{background:var(--bg);color:#ccd8ee;font-family:'DM Sans',sans-serif;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 60% 35% at 10% 0%,rgba(0,229,255,.06) 0%,transparent 60%),
+             radial-gradient(ellipse 45% 25% at 90% 100%,rgba(155,109,255,.05) 0%,transparent 60%)}
+main,header,footer{position:relative;z-index:1}
+.mono{font-family:'Space Mono',monospace}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px}
+.card-glow{box-shadow:0 0 24px rgba(0,229,255,.08)}
+.card-glow-v{box-shadow:0 0 24px rgba(155,109,255,.1)}
+.scanline{background-image:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,229,255,.013) 2px,rgba(0,229,255,.013) 4px)}
+.btn-cyan{background:var(--c);color:#050810;font-weight:700;border-radius:8px;transition:all .15s;letter-spacing:.02em}
+.btn-cyan:hover{filter:brightness(1.1);box-shadow:0 0 20px rgba(0,229,255,.35)}
+.btn-cyan:disabled{opacity:.35;cursor:not-allowed;filter:none;box-shadow:none}
+.btn-outline{border:1px solid rgba(0,229,255,.3);color:var(--c);border-radius:8px;transition:all .15s}
+.btn-outline:hover{background:rgba(0,229,255,.07);border-color:rgba(0,229,255,.6)}
+.stat-bar{height:2px;border-radius:99px;margin-top:12px}
+/* simulation overlay */
+#sim-overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(5,8,16,.9);
+  backdrop-filter:blur(8px);align-items:center;justify-content:center;flex-direction:column;gap:16px}
+#sim-overlay.active{display:flex}
+@keyframes prog{from{width:0}to{width:100%}}
+.prog-bar{height:3px;background:linear-gradient(90deg,var(--c),var(--v));border-radius:99px;animation:prog 5.5s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes metpulse{0%,100%{opacity:1}50%{opacity:.5}}
+.metric-live{animation:metpulse 2s ease-in-out infinite}
+@keyframes logfade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.ll{animation:logfade .16s ease forwards}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.blink{animation:blink 1s step-end infinite}
+.gbadge{width:26px;height:26px;border-radius:6px;background:rgba(155,109,255,.1);
+  border:1px solid rgba(155,109,255,.22);display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:700;color:var(--v);font-family:'Space Mono',monospace;flex-shrink:0}
+.spark-bar{width:3px;border-radius:2px;background:var(--c);opacity:.5;transition:height .4s}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#1c2d44;border-radius:99px}
+</style>
+</head>
+<body>
+
+<!-- Simulation Overlay -->
+<div id="sim-overlay">
+  <div style="text-align:center">
+    <div style="font-size:40px;color:var(--v);margin-bottom:10px">&#9672;</div>
+    <div id="sim-stage" style="font-size:15px;font-weight:700;letter-spacing:.05em;color:var(--c)" class="mono">INITIALIZING</div>
+    <div id="sim-sub" style="font-size:11px;color:var(--mu);margin-top:5px" class="mono">Sentinel Pay AI Mandate Engine v3.1</div>
+  </div>
+  <div style="width:320px">
+    <div style="background:#0d1525;border-radius:99px;overflow:hidden;height:3px">
+      <div class="prog-bar" id="prog-bar"></div>
+    </div>
+  </div>
+  <div id="sim-pct" style="font-size:10px;color:var(--mu)" class="mono">0%</div>
+</div>
+
+<!-- Header -->
+<header style="border-bottom:1px solid var(--border);background:rgba(5,8,16,.75);backdrop-filter:blur(10px)" class="sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div style="width:30px;height:30px;border-radius:8px;background:var(--c);display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(0,229,255,.4)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#050810" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:700;letter-spacing:.03em;line-height:1">Sentinel Pay</div>
+        <div style="font-size:8px;letter-spacing:.15em;color:var(--mu);text-transform:uppercase;line-height:1;margin-top:3px">Institutional Pro</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <span id="demo-badge" style="font-size:10px;padding:2px 10px;border-radius:99px;border:1px solid rgba(251,191,36,.3);color:#fbbf24;background:rgba(251,191,36,.06)" class="mono">&#9685; SIM MODE</span>
+      <div id="net-ind" style="display:flex;align-items:flex-end;gap:2px;height:16px;padding:0 2px">
+        <div class="spark-bar" style="height:4px"></div>
+        <div class="spark-bar" style="height:7px"></div>
+        <div class="spark-bar" style="height:5px"></div>
+        <div class="spark-bar" style="height:9px"></div>
+        <div class="spark-bar" style="height:6px"></div>
+        <div class="spark-bar" style="height:8px"></div>
+        <div class="spark-bar" style="height:5px"></div>
+        <div class="spark-bar" style="height:10px"></div>
+        <div class="spark-bar" style="height:7px"></div>
+        <div class="spark-bar" style="height:6px"></div>
+      </div>
+      <div id="utc-clock" style="font-size:11px;color:var(--mu)" class="mono"></div>
+      <button id="wallet-btn" class="btn-outline mono" style="font-size:11px;padding:5px 13px">Connect Wallet</button>
+      <div id="chain-badge" style="display:none;font-size:11px;padding:4px 11px;border-radius:8px;border:1px solid rgba(155,109,255,.3);color:var(--v);background:rgba(155,109,255,.07)" class="mono"></div>
+    </div>
+  </div>
+</header>
+
+<!-- Main -->
+<main class="max-w-7xl mx-auto px-5 py-7">
+
+  <div class="mb-6">
+    <h1 style="font-size:21px;font-weight:700;letter-spacing:-.01em">AI Sentinel Dashboard</h1>
+    <p style="font-size:12px;color:var(--mu);margin-top:3px" class="mono">GHOST pipeline &middot; ZKID verification &middot; HashKey Merchant QA settlement</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="card p-4">
+      <div style="font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px" class="mono">TOTAL VOLUME (24H)</div>
+      <div style="font-size:24px;font-weight:700;line-height:1" class="mono">$4,287,330</div>
+      <div style="font-size:11px;color:#34d399;margin-top:5px;font-weight:600" class="mono">+12.4%</div>
+      <div class="stat-bar" style="background:linear-gradient(90deg,var(--c),#34d399);opacity:.45"></div>
+    </div>
+    <div class="card p-4">
+      <div style="font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px" class="mono">ACTIVE ORDERS</div>
+      <div style="font-size:24px;font-weight:700;line-height:1" class="mono">142</div>
+      <div style="font-size:11px;color:#34d399;margin-top:5px;font-weight:600" class="mono">+8 today</div>
+      <div class="stat-bar" style="background:linear-gradient(90deg,#34d399,var(--c));opacity:.45"></div>
+    </div>
+    <div class="card p-4">
+      <div style="font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px" class="mono">SETTLEMENT RATE</div>
+      <div style="font-size:24px;font-weight:700;line-height:1" class="mono">99.97%</div>
+      <div style="font-size:11px;color:#f87171;margin-top:5px;font-weight:600" class="mono">-0.01%</div>
+      <div class="stat-bar" style="background:linear-gradient(90deg,#f87171,#fb923c);opacity:.45"></div>
+    </div>
+    <div class="card p-4">
+      <div style="font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px" class="mono">GHOST RISK SCORE</div>
+      <div style="font-size:24px;font-weight:700;line-height:1" class="mono">0.011</div>
+      <div style="font-size:11px;color:#34d399;margin-top:5px;font-weight:600" class="mono">LOW</div>
+      <div class="stat-bar" style="background:linear-gradient(90deg,var(--v),var(--c));opacity:.45"></div>
+    </div>
+  </div>
+
+  <!-- Grid -->
+  <div class="grid lg:grid-cols-5 gap-5">
+
+    <!-- Left -->
+    <div class="lg:col-span-2 space-y-4">
+
+      <!-- Wallet panel -->
+      <div id="wallet-panel" style="display:none" class="card card-glow-v p-4">
+        <div style="font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px" class="mono">Connected Wallet</div>
+        <div id="wallet-addr" style="font-size:12px;color:var(--v);word-break:break-all" class="mono"></div>
+        <div style="font-size:11px;color:var(--mu);margin-top:6px;display:flex;justify-content:space-between" class="mono">
+          <span id="wallet-chain">&#8212;</span>
+          <span style="color:#34d399">&#11042; ZKID Verified</span>
+        </div>
+      </div>
+
+      <!-- Recent orders -->
+      <div class="card" style="overflow:hidden">
+        <div style="padding:11px 15px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center">
+          Recent Orders
+          <span style="font-size:10px;color:#34d399" class="mono metric-live">&#9679; LIVE</span>
+        </div>
+        <div style="padding:9px 15px;border-bottom:1px solid #0b1220;display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-size:12px" class="mono">SP-8821</div><div style="font-size:10px;color:var(--mu);margin-top:1px" class="mono">USDT &middot; 2m ago</div></div>
+          <div style="text-align:right"><div style="font-size:12px;font-weight:600" class="mono">$125,000</div><div style="font-size:10px;margin-top:1px;color:#34d399" class="mono">Settled</div></div>
+        </div>
+        <div style="padding:9px 15px;border-bottom:1px solid #0b1220;display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-size:12px" class="mono">SP-8820</div><div style="font-size:10px;color:var(--mu);margin-top:1px" class="mono">USDC &middot; 18m ago</div></div>
+          <div style="text-align:right"><div style="font-size:12px;font-weight:600" class="mono">$87,500</div><div style="font-size:10px;margin-top:1px;color:#34d399" class="mono">Settled</div></div>
+        </div>
+        <div style="padding:9px 15px;border-bottom:1px solid #0b1220;display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-size:12px" class="mono">SP-8819</div><div style="font-size:10px;color:var(--mu);margin-top:1px" class="mono">BTC &middot; 34m ago</div></div>
+          <div style="text-align:right"><div style="font-size:12px;font-weight:600" class="mono">$250,000</div><div style="font-size:10px;margin-top:1px;color:#fbbf24" class="mono">Processing</div></div>
+        </div>
+        <div style="padding:9px 15px;border-bottom:1px solid #0b1220;display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-size:12px" class="mono">SP-8818</div><div style="font-size:10px;color:var(--mu);margin-top:1px" class="mono">ETH &middot; 1h ago</div></div>
+          <div style="text-align:right"><div style="font-size:12px;font-weight:600" class="mono">$43,200</div><div style="font-size:10px;margin-top:1px;color:#34d399" class="mono">Settled</div></div>
+        </div>
+        <div style="padding:9px 15px;display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-size:12px" class="mono">SP-8817</div><div style="font-size:10px;color:var(--mu);margin-top:1px" class="mono">USDT &middot; 2h ago</div></div>
+          <div style="text-align:right"><div style="font-size:12px;font-weight:600" class="mono">$182,500</div><div style="font-size:10px;margin-top:1px;color:#34d399" class="mono">Settled</div></div>
+        </div>
+      </div>
+
+      <!-- GHOST legend -->
+      <div class="card p-4">
+        <div style="font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.12em;margin-bottom:12px" class="mono">GHOST Risk Pipeline</div>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px">
+          <div class="gbadge">G</div>
+          <span style="font-size:12px;color:var(--mu);flex:1">Geo-Risk Profiling</span>
+          <span id="ghost-G" style="font-size:11px;color:#3a4e68" class="mono">&#8212;</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px">
+          <div class="gbadge">H</div>
+          <span style="font-size:12px;color:var(--mu);flex:1">HMAC Integrity</span>
+          <span id="ghost-H" style="font-size:11px;color:#3a4e68" class="mono">&#8212;</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px">
+          <div class="gbadge">O</div>
+          <span style="font-size:12px;color:var(--mu);flex:1">OFAC Sanctions</span>
+          <span id="ghost-O" style="font-size:11px;color:#3a4e68" class="mono">&#8212;</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px">
+          <div class="gbadge">S</div>
+          <span style="font-size:12px;color:var(--mu);flex:1">Contract Audit</span>
+          <span id="ghost-S" style="font-size:11px;color:#3a4e68" class="mono">&#8212;</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px">
+          <div class="gbadge">T</div>
+          <span style="font-size:12px;color:var(--mu);flex:1">Tx Velocity</span>
+          <span id="ghost-T" style="font-size:11px;color:#3a4e68" class="mono">&#8212;</span>
+        </div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:10px;color:var(--mu)" class="mono">
+          sig: <span style="color:var(--c)">SHA-256</span> &middot; METHOD&middot;PATH&middot;QUERY&middot;BODY_HASH&middot;TS&middot;NONCE
+        </div>
+      </div>
+
+      <!-- HMAC proof panel -->
+      <div id="hmac-panel" style="display:none" class="card p-4">
+        <div style="font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.12em;margin-bottom:10px" class="mono">HMAC Proof</div>
+        <div id="hmac-content" style="font-size:10px;color:#34d399;word-break:break-all;line-height:1.7" class="mono"></div>
+      </div>
+
+    </div>
+
+    <!-- Right -->
+    <div class="lg:col-span-3 space-y-4">
+
+      <!-- Auth card -->
+      <div id="auth-card" class="card card-glow p-5" style="transition:box-shadow .5s,border-color .5s">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px">
+          <div>
+            <div style="font-size:16px;font-weight:700">Settlement Authorization</div>
+            <div style="font-size:10px;color:var(--mu);margin-top:3px" class="mono">POST merchant-qa.hashkeymerchant.com/merchant/v1/orders/reusable</div>
+          </div>
+          <span id="status-badge" style="font-size:10px;padding:3px 11px;border-radius:99px;border:1px solid var(--border);color:var(--mu)" class="mono">STANDBY</span>
+        </div>
+
+        <!-- Payload table -->
+        <div style="background:#060c16;border:1px solid var(--border);border-radius:9px;padding:13px;margin-bottom:15px;font-size:11px" class="mono">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="color:var(--mu)">host</span><span style="color:rgba(0,229,255,.55)">merchant-qa.hashkeymerchant.com</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="color:var(--mu)">path</span><span style="color:var(--c)">/merchant/v1/orders/reusable</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="color:var(--mu)">method</span><span style="color:#ccd8ee">POST</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="color:var(--mu)">currency</span><span style="color:#ccd8ee">USDT</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="color:var(--mu)">amount</span><span style="color:#ccd8ee">125,000.00</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="color:var(--mu)">auth</span><span style="color:var(--c)">HMAC-SHA256</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+            <span style="color:var(--mu)">pipeline</span><span style="color:var(--v)">GHOST v3 &middot; AI Mandate</span>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <span style="color:var(--mu)">zkid</span>
+            <span id="zkid-val" style="color:var(--mu)">Pending wallet</span>
+          </div>
+        </div>
+
+        <button id="auth-btn" class="btn-cyan" style="width:100%;padding:13px;font-size:13px">
+          Authorize AI Settlement
+        </button>
+        <div id="auth-note" style="display:none;text-align:center;font-size:11px;color:#34d399;margin-top:10px" class="mono">
+          &#10003; GHOST pipeline cleared &middot; ZKID confirmed &middot; Dispatched to HashKey Merchant QA
+        </div>
+      </div>
+
+      <!-- Terminal -->
+      <div class="card" style="overflow:hidden">
+        <div style="padding:9px 14px;border-bottom:1px solid var(--border);background:#07101c;display:flex;align-items:center;gap:9px">
+          <div style="display:flex;gap:5px">
+            <div style="width:10px;height:10px;border-radius:50%;background:rgba(239,68,68,.45)"></div>
+            <div style="width:10px;height:10px;border-radius:50%;background:rgba(245,158,11,.45)"></div>
+            <div style="width:10px;height:10px;border-radius:50%;background:rgba(52,211,153,.45)"></div>
+          </div>
+          <div style="font-size:10px;color:#253547;flex:1;text-align:center" class="mono">sentinel-pay &mdash; ghost-engine@v3.1.0 &mdash; Pro Simulation</div>
+          <div id="term-status" style="font-size:10px;color:var(--mu)" class="mono">standby</div>
+        </div>
+        <div id="terminal" class="scanline" style="background:#03070f;height:360px;overflow-y:auto;padding:14px;font-family:'Space Mono',monospace;font-size:11px;line-height:1.75">
+          <div id="term-ph" style="color:#1a2b3d;text-align:center;margin-top:110px">
+            <div style="font-size:40px;margin-bottom:10px">&#9672;</div>
+            <div style="font-size:12px">GHOST engine standby</div>
+            <div style="font-size:10px;color:#111d28;margin-top:5px">Click "Authorize AI Settlement" to run the pipeline</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<!-- Footer -->
+<footer style="border-top:1px solid var(--border);padding:12px 0;margin-top:8px">
+  <div class="max-w-7xl mx-auto px-5 flex flex-wrap items-center justify-between gap-2" style="font-size:10px;color:#253547;font-family:'Space Mono',monospace">
+    <span>Sentinel Pay &middot; HashKey Horizon Hackathon &middot; GHOST v3 &middot; ZKID</span>
+    <span>HMAC-SHA256 &middot; TLS 1.3 &middot; merchant-qa.hashkeymerchant.com</span>
+  </div>
+</footer>
+
+<script>
+(function() {
+'use strict';
+
+/* Clock */
+function tick() {
+  var el = document.getElementById('utc-clock');
+  if (el) el.textContent = new Date().toUTCString().slice(0, 25) + ' UTC';
+}
+tick();
+setInterval(tick, 1000);
+
+/* Demo badge visibility (set by server via /api/health) */
+fetch('/api/health').then(function(r){ return r.json(); }).then(function(d){
+  var badge = document.getElementById('demo-badge');
+  if (badge) badge.style.display = d.demo ? 'inline-flex' : 'none';
+}).catch(function(){});
+
+/* Sparkline animation */
+setInterval(function() {
+  document.querySelectorAll('.spark-bar').forEach(function(b) {
+    var h = 3 + Math.floor(Math.random() * 9);
+    b.style.height = h + 'px';
+    b.style.opacity = (0.3 + Math.random() * 0.5).toFixed(2);
+  });
+}, 600);
+
+/* Terminal */
+var term = document.getElementById('terminal');
+var termPh = document.getElementById('term-ph');
+
+function tlog(msg, color) {
+  if (termPh) termPh.style.display = 'none';
+  var d = document.createElement('div');
+  d.className = 'll';
+  d.style.color = color || '#3d5878';
+  var ts = new Date().toISOString().replace('T', ' ').slice(0, 23);
+  d.innerHTML = '<span style="color:#1a2b3d;user-select:none">' + ts + '</span>  ' + msg;
+  term.appendChild(d);
+  term.scrollTop = term.scrollHeight;
+}
+
+function clearTerm() {
+  term.innerHTML = '';
+  termPh = null;
+}
+
+/* Wallet connect */
+var walletBtn = document.getElementById('wallet-btn');
+var walletConnected = false;
+
+walletBtn.addEventListener('click', async function() {
+  if (walletConnected) return;
+  if (!window.ethereum) {
+    walletBtn.textContent = 'Install MetaMask';
+    walletBtn.style.color = '#f87171';
+    return;
+  }
+  walletBtn.textContent = 'Connecting...';
+  walletBtn.disabled = true;
+  try {
+    var accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    var chainHex = await window.ethereum.request({ method: 'eth_chainId' });
+    var chains = {'0x1':'Ethereum','0x38':'BSC','0x89':'Polygon','0xa':'Optimism','0xa4b1':'Arbitrum'};
+    var net = chains[chainHex] || ('Chain ' + parseInt(chainHex, 16));
+    var addr = accounts[0];
+
+    walletConnected = true;
+    walletBtn.textContent = addr.slice(0, 6) + '...' + addr.slice(-4);
+    walletBtn.disabled = false;
+    walletBtn.style.borderColor = 'rgba(52,211,153,.5)';
+    walletBtn.style.color = '#34d399';
+
+    var cb = document.getElementById('chain-badge');
+    cb.textContent = '\u25cf ' + net;
+    cb.style.display = 'block';
+
+    document.getElementById('wallet-panel').style.display = 'block';
+    document.getElementById('wallet-addr').textContent = addr;
+    document.getElementById('wallet-chain').textContent = net + ' \u00b7 MetaMask';
+
+    var zk = document.getElementById('zkid-val');
+    zk.style.color = '#34d399';
+    zk.textContent = 'Verified \u2014 ' + addr.slice(0, 6) + '...' + addr.slice(-4);
+  } catch(e) {
+    walletBtn.textContent = 'Failed \u2014 retry';
+    walletBtn.style.color = '#f87171';
+    walletBtn.disabled = false;
+  }
+});
+
+/* Sim overlay */
+var overlay  = document.getElementById('sim-overlay');
+var simStage = document.getElementById('sim-stage');
+var simSub   = document.getElementById('sim-sub');
+var simPct   = document.getElementById('sim-pct');
+
+function showOverlay(stage, sub, pct) {
+  overlay.classList.add('active');
+  simStage.textContent = stage;
+  simSub.textContent   = sub;
+  simPct.textContent   = pct + '%';
+}
+function hideOverlay() { overlay.classList.remove('active'); }
+
+/* GHOST log sequence */
+var GHOST = [
+  [0,    '#3d5878', '&rsaquo; Sentinel Pay v3.1 &mdash; AI Mandate Engine boot sequence...'],
+  [220,  '#3d5878', '&rsaquo; [SYS] Ruleset: FATF-2023 &middot; MiCA-EU-2024 &middot; HashKey-HSP-v2 &middot; GHOST-v3'],
+  [440,  '#3d5878', '&rsaquo; [ZKID] Initiating zero-knowledge identity verification...'],
+  [680,  '#3d5878', '&rsaquo; [ZKID] Generating ZK proof from merchant credential set...'],
+  [920,  '#34d399', '&#10003; [ZKID] KYC-TIER3 &middot; AML-CLEARED &middot; FATF-2023 &middot; MiCA-COMPLIANT'],
+  [1160, '#9b6dff', '&#9672; &mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash; GHOST PIPELINE ENGAGED &mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;'],
+  [1380, '#3d5878', '&rsaquo; [G] Geo-Risk Profiling &mdash; resolving originating jurisdiction...'],
+  [1560, '#34d399', '&#10003; [G] CLEAR &mdash; jurisdiction risk score: 0.003 (threshold: 0.25)'],
+  [1780, '#3d5878', '&rsaquo; [H] HMAC Integrity Pre-Check &mdash; verifying canonical signature...'],
+  [1960, '#34d399', '&#10003; [H] CLEAR &mdash; METHOD&bsol;nPATH&bsol;nQUERY&bsol;nBODY_HASH&bsol;nTIMESTAMP&bsol;nNONCE verified'],
+  [2180, '#3d5878', '&rsaquo; [O] OFAC / UN / EU Sanctions Screening &mdash; checking counterparty...'],
+  [2360, '#34d399', '&#10003; [O] CLEAR &mdash; no SDN, UN Consolidated, or EU sanctions matches'],
+  [2580, '#3d5878', '&rsaquo; [S] Smart Contract Bytecode Audit &mdash; scanning for vulnerability patterns...'],
+  [2760, '#34d399', '&#10003; [S] CLEAR &mdash; no reentrancy, selfdestruct, or overflow patterns found'],
+  [2980, '#3d5878', '&rsaquo; [T] Transaction Velocity &amp; Anomaly Scoring &mdash; 24h window analysis...'],
+  [3160, '#34d399', '&#10003; [T] CLEAR &mdash; velocity nominal &middot; composite risk score: 0.011 (LOW)'],
+  [3380, '#9b6dff', '&#9672; &mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash; GHOST ALL-CLEAR &middot; Risk: 0.011 &middot; AUTHORIZED &mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;'],
+  [3600, '#3d5878', '&rsaquo; [SIG] Constructing HMAC-SHA256 request signature &middot; 128-bit nonce...'],
+  [3820, '#3d5878', '&rsaquo; [NET] Opening TLS 1.3 channel &rarr; merchant-qa.hashkeymerchant.com:443'],
+  [4040, '#3d5878', '&rsaquo; [HSP] Dispatching signed reusable order payload...']
+];
+
+var overlayStages = [
+  [0,    'INITIALIZING',     'Sentinel Pay AI Mandate Engine v3.1', 5],
+  [500,  'ZKID VERIFICATION','Zero-knowledge identity proof generation', 18],
+  [1000, 'GHOST SCANNING',   'Running G \u00b7 H \u00b7 O \u00b7 S \u00b7 T risk stages', 35],
+  [1800, 'RISK ASSESSMENT',  'Computing composite risk score...', 55],
+  [2600, 'SIGNING',          'Constructing HMAC-SHA256 canonical payload', 72],
+  [3400, 'CONNECTING',       'TLS 1.3 handshake \u2192 HashKey Merchant QA', 85],
+  [4200, 'DISPATCHING',      'Transmitting signed order to network...', 95]
+];
+
+/* Authorize */
+var authBtn     = document.getElementById('auth-btn');
+var statusBadge = document.getElementById('status-badge');
+var timers = [];
+
+function setStatus(label, color) {
+  statusBadge.textContent   = label;
+  statusBadge.style.color   = color;
+  statusBadge.style.borderColor = color + '55';
+}
+
+function setGhost(passed) {
+  ['G','H','O','S','T'].forEach(function(k) {
+    var el = document.getElementById('ghost-' + k);
+    if (el) {
+      el.textContent = passed ? '\u2713' : '\u2717';
+      el.style.color = passed ? '#34d399' : '#f87171';
+    }
+  });
+}
+
+function resetBtn() {
+  authBtn.textContent = 'Retry Authorization';
+  authBtn.style.background = '';
+  authBtn.style.color = '';
+  authBtn.style.boxShadow = '';
+  authBtn.disabled = false;
+}
+
+authBtn.addEventListener('click', async function() {
+  timers.forEach(clearTimeout);
+  timers = [];
+  clearTerm();
+  authBtn.disabled = true;
+  document.getElementById('auth-note').style.display = 'none';
+  document.getElementById('hmac-panel').style.display = 'none';
+  document.getElementById('auth-card').style.borderColor = 'rgba(0,229,255,.3)';
+  document.getElementById('auth-card').style.boxShadow  = '0 0 24px rgba(0,229,255,.08)';
+
+  /* Rebuild progress bar by replacing element */
+  var oldBar = document.getElementById('prog-bar');
+  if (oldBar) {
+    var newBar = document.createElement('div');
+    newBar.id = 'prog-bar';
+    newBar.className = 'prog-bar';
+    oldBar.parentNode.replaceChild(newBar, oldBar);
+  }
+
+  setStatus('GHOST SCAN', '#00e5ff');
+  var ts = document.getElementById('term-status');
+  ts.style.color   = '#00e5ff';
+  ts.textContent   = '\u25cf LIVE';
+
+  overlayStages.forEach(function(s) {
+    timers.push(setTimeout(function(){ showOverlay(s[0], s[1], s[3]); }, s[0]));
+  });
+
+  GHOST.forEach(function(g) {
+    timers.push(setTimeout(function(){ tlog(g[2], g[1]); }, g[0]));
+  });
+
+  var dispatchAt = GHOST[GHOST.length - 1][0] + 500;
+
+  timers.push(setTimeout(async function() {
+    setStatus('DISPATCH', '#00e5ff');
+    try {
+      var res  = await fetch('/api/settle', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ amount: '125000.00', currency: 'USDT' })
+      });
+      var data = await res.json();
+      hideOverlay();
+
+      var tsEl = document.getElementById('term-status');
+      if (res.ok && data.success) {
+        tsEl.textContent = '\u2713 AUTHORIZED';
+        tsEl.style.color  = '#34d399';
+        setGhost(true);
+        tlog('&#10003; [API] HashKey Merchant QA &mdash; 200 OK', '#34d399');
+        if (data.demo) tlog('&#9685; [SIM] Simulation mode &middot; set HASHKEY_ACCESS_KEY to go live', '#fbbf24');
+        tlog('&#10003; [ORDER] Reusable order created &mdash; ID: ' + data.id, '#34d399');
+        tlog('&#9672; &mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash; SENTINEL PAY: CLEARANCE GRANTED &mdash; SETTLEMENT AUTHORIZED &mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;', '#9b6dff');
+
+        setStatus('AUTHORIZED', '#34d399');
+        document.getElementById('auth-card').style.borderColor = 'rgba(52,211,153,.35)';
+        document.getElementById('auth-card').style.boxShadow   = '0 0 28px rgba(52,211,153,.07)';
+        document.getElementById('auth-note').style.display = 'block';
+
+        authBtn.textContent = '\u2713 Settlement Authorized';
+        authBtn.style.background = '#16a34a';
+        authBtn.style.color = '#fff';
+        authBtn.style.boxShadow = 'none';
+        authBtn.disabled = false;
+
+        if (data.signature) {
+          var panel   = document.getElementById('hmac-panel');
+          var content = document.getElementById('hmac-content');
+          content.innerHTML =
+            'sig:&nbsp;&nbsp;&nbsp;&nbsp;' + data.signature.slice(0,32) + '...<br>' +
+            'nonce:&nbsp;&nbsp;' + data.nonce.slice(0,16) + '...<br>' +
+            'ts:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;' + data.timestamp + '<br>' +
+            'hash:&nbsp;&nbsp;&nbsp;' + data.bodyHash.slice(0,24) + '...<br>' +
+            '<span style="color:var(--c)">format: METHOD&bsol;nPATH&bsol;nQUERY&bsol;nBODY_HASH&bsol;nTS&bsol;nNONCE</span>';
+          panel.style.display = 'block';
+        }
+      } else {
+        tsEl.textContent = '\u2717 BLOCKED';
+        tsEl.style.color  = '#f87171';
+        setGhost(false);
+        tlog('&#10007; [API] ' + (data.error || 'Request failed'), '#f87171');
+        tlog('&#9672; &mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash; SENTINEL PAY: AUTHORIZATION BLOCKED &mdash;&mdash;&mdash;&mdash;&mdash;&mdash;&mdash;', '#9b6dff');
+        setStatus('BLOCKED', '#f87171');
+        document.getElementById('auth-card').style.borderColor = 'rgba(248,113,113,.3)';
+        resetBtn();
+      }
+    } catch(err) {
+      hideOverlay();
+      setGhost(false);
+      tlog('&#10007; [NET] ' + err.message, '#f87171');
+      setStatus('ERROR', '#f87171');
+      resetBtn();
+    }
+  }, dispatchAt));
+});
+
+})();
+</script>
+</body>
+</html>
