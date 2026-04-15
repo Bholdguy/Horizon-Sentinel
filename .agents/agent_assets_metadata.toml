@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "HdUzQNpfGTene87nYvj7f"
+uri = "file://README.md"
+type = "text"
+title = "Sentinel Pay — README.md"
